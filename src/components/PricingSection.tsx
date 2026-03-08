@@ -11,9 +11,9 @@ const PricingSection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Pricing</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Árak</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-          Transparent <span className="text-primary">Rates</span>
+          Átlátható <span className="text-primary">Árazás</span>
         </h2>
       </motion.div>
 
@@ -27,27 +27,27 @@ const PricingSection = () => (
         <table className="w-full">
           <thead>
             <tr className="bg-muted/50">
-              <th className="text-left p-5 font-display text-foreground font-semibold">Time Slot</th>
+              <th className="text-left p-5 font-display text-foreground font-semibold">Időtartam</th>
               <th className="p-5 font-display text-foreground font-semibold text-center">
                 <div className="flex items-center justify-center gap-2">
-                  <Sun size={16} className="text-primary" /> Daytime
+                  <Sun size={16} className="text-primary" /> Hétköznap
                 </div>
-                <div className="text-xs text-muted-foreground font-normal mt-1">Mon–Sun 14:00–18:00</div>
+                <div className="text-xs text-muted-foreground font-normal mt-1">H–P 15:00–22:00</div>
               </th>
               <th className="p-5 font-display text-foreground font-semibold text-center">
                 <div className="flex items-center justify-center gap-2">
-                  <Moon size={16} className="text-neon-blue" /> Evening & Weekend
+                  <Moon size={16} className="text-neon-blue" /> Hétvége
                 </div>
-                <div className="text-xs text-muted-foreground font-normal mt-1">Mon–Sun 18:00–02:00</div>
+                <div className="text-xs text-muted-foreground font-normal mt-1">Szo–V 12:00–22:00</div>
               </th>
             </tr>
           </thead>
           <tbody>
             {[
-              { label: "1 Hour", day: "€12", eve: "€18" },
-              { label: "2 Hours", day: "€22", eve: "€32" },
-              { label: "3 Hours", day: "€30", eve: "€42" },
-              { label: "Full Evening (5h)", day: "€45", eve: "€65" },
+              { label: "1 óra", day: "2 000 Ft", eve: "2 500 Ft" },
+              { label: "2 óra", day: "3 500 Ft", eve: "4 500 Ft" },
+              { label: "3 óra", day: "5 000 Ft", eve: "6 000 Ft" },
+              { label: "Egész este (5 óra)", day: "7 500 Ft", eve: "9 000 Ft" },
             ].map((r, i) => (
               <tr key={r.label} className={`border-t border-border ${i % 2 === 0 ? "bg-card/50" : ""}`}>
                 <td className="p-5 font-medium text-foreground">{r.label}</td>
@@ -60,7 +60,7 @@ const PricingSection = () => (
       </motion.div>
 
       <p className="text-center text-sm text-muted-foreground mt-6">
-        VIP members enjoy 20% off all rates. Students get 15% off daytime bookings with valid ID.
+        Diákok 15% kedvezményt kapnak hétköznapokon érvényes diákigazolvánnyal.
       </p>
     </div>
   </section>

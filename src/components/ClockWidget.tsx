@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import { Clock } from "lucide-react";
 
-const OPEN_HOUR = 14;
-const CLOSE_HOUR = 2;
+const getOpenHour = (now: Date) => {
+  const day = now.getDay(); // 0=Sun, 6=Sat
+  return (day === 0 || day === 6) ? 12 : 15;
+};
+const CLOSE_HOUR = 22;
 
 const isClubOpen = (now: Date) => {
   const h = now.getHours();
-  return h >= OPEN_HOUR || h < CLOSE_HOUR;
+  const openHour = getOpenHour(now);
+  return h >= openHour && h < CLOSE_HOUR;
 };
 
 const ClockWidget = () => {
@@ -18,7 +22,7 @@ const ClockWidget = () => {
   }, []);
 
   const open = isClubOpen(now);
-  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = now.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="flex items-center gap-2 text-sm">
@@ -32,7 +36,7 @@ const ClockWidget = () => {
         }`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${open ? "bg-felt-foreground animate-pulse-glow" : "bg-destructive"}`} />
-        {open ? "Open" : "Closed"}
+        {open ? "Nyitva" : "Zárva"}
       </span>
     </div>
   );

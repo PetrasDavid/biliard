@@ -2,9 +2,9 @@ import { motion } from "framer-motion";
 import { Target, Wine, Users } from "lucide-react";
 
 const features = [
-  { icon: Target, title: "Championship Tables", desc: "10 professional-grade tables maintained to tournament standards." },
-  { icon: Wine, title: "Craft Bar", desc: "Premium spirits, local brews, and signature cocktails mixed to perfection." },
-  { icon: Users, title: "Community", desc: "Leagues, tournaments, and coaching for players of every level." },
+  { icon: Target, title: "Profi Asztalok", desc: "10 professzionális biliárdasztal, kiváló állapotban karbantartva." },
+  { icon: Wine, title: "Italok & Hangulat", desc: "Hideg sörök, üdítők és finom italok kellemesen berendezett környezetben." },
+  { icon: Users, title: "Közösségi Hely", desc: "Tökéletes hely barátokkal, ismerősökkel vagy munkatársakkal való kikapcsolódásra." },
 ];
 
 const AboutSection = () => (
@@ -17,13 +17,13 @@ const AboutSection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">About Us</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Rólunk</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3 mb-6">
-          More Than a <span className="text-primary">Game</span>
+          Több Mint Egy <span className="text-primary">Játék</span>
         </h2>
         <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-          Cue Club isn't just a billiard hall — it's a destination. Nestled in the heart of the city,
-          we combine the elegance of a premium lounge with the thrill of competitive play.
+          A Club Biliárd nem csupán egy biliárdterem — ez egy hely, ahol lazíthatsz, szórakozhatsz
+          és jól érezheted magad a társaságodban. Gyere el és élvezd a játékot!
         </p>
       </motion.div>
 
