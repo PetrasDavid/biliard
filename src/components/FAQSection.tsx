@@ -2,12 +2,12 @@ import { motion } from "framer-motion";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const faqs = [
-  { q: "What is your cancellation policy?", a: "Cancellations are free up to 2 hours before your booking. Late cancellations or no-shows may incur a 50% charge. You can cancel by calling us or replying to your confirmation email." },
-  { q: "Is there a dress code?", a: "We keep it relaxed but classy — smart casual is the vibe. No sportswear or flip-flops, please. We want everyone to feel the premium atmosphere." },
-  { q: "Can I rent professional equipment?", a: "Absolutely! We offer premium cues, bridges, and accessories for rent at €3/session. Our staff can recommend the right equipment for your skill level." },
-  { q: "Do you serve food and drinks?", a: "Yes! We have a fully stocked bar and a curated snack menu. Check our Drinks & Bites section for the full selection." },
-  { q: "Can I book for a private event?", a: "Of course. We offer full and partial venue hire for corporate events, birthdays, and celebrations. Contact us for custom packages and pricing." },
-  { q: "Is coaching available for beginners?", a: "Yes — we have certified coaches available for one-on-one and group sessions. Perfect for beginners and intermediate players looking to level up." },
+  { q: "Mi a lemondási szabályzat?", a: "A foglalás ingyenesen lemondható a kezdés előtt legalább 2 órával. Késői lemondás vagy meg nem jelenés esetén 50%-os díjat számíthatunk fel. Lemondani telefonon vagy emailben tudsz." },
+  { q: "Van öltözködési előírás?", a: "Nincs szigorú dress code, de kérjük, hogy elegáns-laza öltözékben gyere. Sportcipő és papucs kerülendő." },
+  { q: "Lehet felszerelést bérelni?", a: "Igen! Prémium dákókat és kiegészítőket tudunk biztosítani 500 Ft/alkalom áron. A személyzet szívesen segít a kiválasztásban." },
+  { q: "Van-e ital és étel kínálat?", a: "Természetesen! Teljes körű bár és nasi kínálat áll rendelkezésedre. Nézd meg az Italok & Nasik szekciónkat a részletekért." },
+  { q: "Lehet-e privát rendezvényt tartani?", a: "Igen, lehetőség van teljes vagy részleges terembérlésre céges rendezvényekre, születésnapokra és egyéb ünnepségekre. Keress minket egyedi ajánlatért!" },
+  { q: "Van parkolási lehetőség?", a: "Igen, ingyenes parkolás áll rendelkezésre közvetlenül az épület előtt és a környező utcákban." },
 ];
 
 const FAQSection = () => (
@@ -20,9 +20,9 @@ const FAQSection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">FAQ</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">GYIK</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-          Frequently <span className="text-primary">Asked</span>
+          Gyakran Ismételt <span className="text-primary">Kérdések</span>
         </h2>
       </motion.div>
 

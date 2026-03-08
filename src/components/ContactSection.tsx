@@ -3,10 +3,9 @@ import { MapPin, Phone, Mail, Clock } from "lucide-react";
 import ClockWidget from "./ClockWidget";
 
 const hours = [
-  { day: "Monday – Thursday", time: "14:00 – 02:00" },
-  { day: "Friday", time: "14:00 – 02:00" },
-  { day: "Saturday", time: "14:00 – 02:00" },
-  { day: "Sunday", time: "14:00 – 02:00" },
+  { day: "Hétfő – Péntek", time: "15:00 – 22:00" },
+  { day: "Szombat", time: "12:00 – 22:00" },
+  { day: "Vasárnap", time: "12:00 – 22:00" },
 ];
 
 const ContactSection = () => (
@@ -19,14 +18,13 @@ const ContactSection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Contact</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Kapcsolat</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-          Find <span className="text-primary">Us</span>
+          Találj <span className="text-primary">Meg Minket</span>
         </h2>
       </motion.div>
 
       <div className="grid md:grid-cols-2 gap-10">
-        {/* Map placeholder */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -35,13 +33,12 @@ const ContactSection = () => (
         >
           <div className="text-center p-8">
             <MapPin size={48} className="mx-auto text-primary mb-4" />
-            <p className="text-foreground font-display text-xl font-semibold">123 Cue Street</p>
-            <p className="text-muted-foreground">Downtown, City 10001</p>
-            <p className="text-xs text-muted-foreground mt-4">(Map integration placeholder)</p>
+            <p className="text-foreground font-display text-xl font-semibold">Club Biliárd</p>
+            <p className="text-muted-foreground">Budapest, Példa utca 123.</p>
+            <p className="text-xs text-muted-foreground mt-4">(Térkép integráció helye)</p>
           </div>
         </motion.div>
 
-        {/* Info */}
         <motion.div
           initial={{ opacity: 0, x: 20 }}
           whileInView={{ opacity: 1, x: 0 }}
@@ -50,7 +47,7 @@ const ContactSection = () => (
         >
           <div>
             <h3 className="font-display text-xl font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Clock size={20} className="text-primary" /> Opening Hours
+              <Clock size={20} className="text-primary" /> Nyitvatartás
             </h3>
             <div className="space-y-3">
               {hours.map((h) => (
@@ -66,14 +63,14 @@ const ContactSection = () => (
           </div>
 
           <div className="space-y-3">
-            <a href="tel:+1234567890" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors">
-              <Phone size={18} className="text-primary" /> +1 (234) 567-890
+            <a href="tel:+36301234567" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors">
+              <Phone size={18} className="text-primary" /> +36 30 123 4567
             </a>
-            <a href="mailto:hello@cueclub.com" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors">
-              <Mail size={18} className="text-primary" /> hello@cueclub.com
+            <a href="mailto:info@clubbiliard.hu" className="flex items-center gap-3 text-foreground hover:text-primary transition-colors">
+              <Mail size={18} className="text-primary" /> info@clubbiliard.hu
             </a>
             <div className="flex items-center gap-3 text-foreground">
-              <MapPin size={18} className="text-primary" /> 123 Cue Street, Downtown
+              <MapPin size={18} className="text-primary" /> Budapest, Példa utca 123.
             </div>
           </div>
         </motion.div>

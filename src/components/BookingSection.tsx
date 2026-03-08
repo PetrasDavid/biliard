@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
+import { hu } from "date-fns/locale";
 import { CalendarIcon, Clock, User, Mail, Phone, AlertTriangle, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,15 +20,16 @@ interface Booking {
 }
 
 const TABLES = Array.from({ length: 10 }, (_, i) => i + 1);
-const OPEN_HOUR = 14;
-const CLOSE_HOUR = 26; // 02:00 next day represented as 26
-const TIME_SLOTS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR + i);
 const DURATIONS = [1, 2, 3, 4, 5];
 
-const formatHour = (h: number) => {
-  const actual = h >= 24 ? h - 24 : h;
-  return `${actual.toString().padStart(2, "0")}:00`;
+// Returns open/close hours based on day of week (0=Sun, 6=Sat)
+const getHoursForDate = (date: Date) => {
+  const day = date.getDay();
+  if (day === 0 || day === 6) return { open: 12, close: 22 };
+  return { open: 15, close: 22 };
 };
+
+const formatHour = (h: number) => `${h.toString().padStart(2, "0")}:00`;
 
 const BookingSection = () => {
   const { toast } = useToast();
@@ -42,6 +44,11 @@ const BookingSection = () => {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const dateStr = date ? format(date, "yyyy-MM-dd") : "";
+
+  const { open: openHour, close: closeHour } = date ? getHoursForDate(date) : { open: 15, close: 22 };
+  const timeSlots = useMemo(() => {
+    return Array.from({ length: closeHour - openHour }, (_, i) => openHour + i);
+  }, [openHour, closeHour]);
 
   const isTableOccupied = (tableId: number) => {
     if (!dateStr || startHour === null) return false;
@@ -73,7 +80,7 @@ const BookingSection = () => {
 
     if (!nameVal || !emailVal || !phoneVal) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
-      toast({ title: "Invalid email", description: "Please enter a valid email address.", variant: "destructive" });
+      toast({ title: "Érvénytelen email", description: "Kérjük, adj meg egy érvényes email címet.", variant: "destructive" });
       return;
     }
 
@@ -92,8 +99,7 @@ const BookingSection = () => {
     setShowConfirm(false);
   };
 
-  // Check if time slot is valid (doesn't overflow past closing)
-  const isValidSlot = (h: number) => h + duration <= CLOSE_HOUR;
+  const isValidSlot = (h: number) => h + duration <= closeHour;
 
   return (
     <section id="booking" className="py-24 px-4">
@@ -105,18 +111,17 @@ const BookingSection = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Reservations</span>
+          <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Foglalás</span>
           <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-            Book Your <span className="text-primary">Table</span>
+            Foglald Le Az <span className="text-primary">Asztalodat</span>
           </h2>
         </motion.div>
 
         <div className="grid lg:grid-cols-2 gap-10">
           {/* Left: Date/Time/Duration */}
           <div className="space-y-8">
-            {/* Date */}
             <div>
-              <Label className="text-foreground font-semibold mb-3 block">Select Date</Label>
+              <Label className="text-foreground font-semibold mb-3 block">Válassz Dátumot</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -124,14 +129,14 @@ const BookingSection = () => {
                     className={cn("w-full justify-start text-left font-normal h-12", !date && "text-muted-foreground")}
                   >
                     <CalendarIcon className="mr-2" size={16} />
-                    {date ? format(date, "PPP") : "Pick a date"}
+                    {date ? format(date, "yyyy. MMMM d., EEEE", { locale: hu }) : "Válassz dátumot"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
                     selected={date}
-                    onSelect={(d) => { setDate(d); setSelectedTable(null); }}
+                    onSelect={(d) => { setDate(d); setSelectedTable(null); setStartHour(null); }}
                     disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
                     initialFocus
                     className="p-3 pointer-events-auto"
@@ -140,9 +145,8 @@ const BookingSection = () => {
               </Popover>
             </div>
 
-            {/* Duration */}
             <div>
-              <Label className="text-foreground font-semibold mb-3 block">Duration</Label>
+              <Label className="text-foreground font-semibold mb-3 block">Időtartam</Label>
               <div className="flex gap-2 flex-wrap">
                 {DURATIONS.map((d) => (
                   <Button
@@ -152,51 +156,48 @@ const BookingSection = () => {
                     onClick={() => { setDuration(d); setSelectedTable(null); }}
                     className={duration === d ? "neon-glow-gold" : ""}
                   >
-                    {d}h
+                    {d} óra
                   </Button>
                 ))}
               </div>
             </div>
 
-            {/* Time slots */}
-            <div>
-              <Label className="text-foreground font-semibold mb-3 flex items-center gap-2">
-                <Clock size={16} /> Start Time
-              </Label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {TIME_SLOTS.map((h) => {
-                  const valid = isValidSlot(h);
-                  return (
-                    <Button
-                      key={h}
-                      variant={startHour === h ? "default" : "outline"}
-                      size="sm"
-                      disabled={!valid}
-                      onClick={() => { setStartHour(h); setSelectedTable(null); }}
-                      className={cn(
-                        "text-xs",
-                        startHour === h && "neon-glow-gold"
-                      )}
-                    >
-                      {formatHour(h)}
-                    </Button>
-                  );
-                })}
+            {date && (
+              <div>
+                <Label className="text-foreground font-semibold mb-3 flex items-center gap-2">
+                  <Clock size={16} /> Kezdés Időpontja
+                </Label>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {timeSlots.map((h) => {
+                    const valid = isValidSlot(h);
+                    return (
+                      <Button
+                        key={h}
+                        variant={startHour === h ? "default" : "outline"}
+                        size="sm"
+                        disabled={!valid}
+                        onClick={() => { setStartHour(h); setSelectedTable(null); }}
+                        className={cn("text-xs", startHour === h && "neon-glow-gold")}
+                      >
+                        {formatHour(h)}
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Table grid */}
             {date && startHour !== null && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <Label className="text-foreground font-semibold mb-3 block">
-                  Select Table — {format(date, "MMM d")} at {formatHour(startHour)} ({duration}h)
+                  Válassz Asztalt — {format(date, "MMM d.", { locale: hu })} {formatHour(startHour)} ({duration} óra)
                 </Label>
                 {isFullHouse ? (
                   <div className="flex items-center gap-3 p-6 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive">
                     <AlertTriangle size={24} />
                     <div>
-                      <p className="font-semibold">Full House!</p>
-                      <p className="text-sm opacity-80">All tables are booked for this slot. Try a different time.</p>
+                      <p className="font-semibold">Telt Ház!</p>
+                      <p className="text-sm opacity-80">Minden asztal foglalt ebben az időpontban. Próbálj másik időpontot.</p>
                     </div>
                   </div>
                 ) : (
@@ -226,9 +227,9 @@ const BookingSection = () => {
                   </div>
                 )}
                 <div className="flex gap-6 mt-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-secondary/30 border border-felt-foreground/20" /> Available</span>
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-destructive/20 border border-destructive/40" /> Occupied</span>
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary/20 border border-primary" /> Selected</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-secondary/30 border border-felt-foreground/20" /> Szabad</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-destructive/20 border border-destructive/40" /> Foglalt</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary/20 border border-primary" /> Kiválasztva</span>
                 </div>
               </motion.div>
             )}
@@ -236,33 +237,32 @@ const BookingSection = () => {
 
           {/* Right: Booking form */}
           <div className="bg-card border border-border rounded-xl p-8">
-            <h3 className="font-display text-2xl font-semibold text-foreground mb-6">Your Details</h3>
+            <h3 className="font-display text-2xl font-semibold text-foreground mb-6">Adataid</h3>
             <div className="space-y-5">
               <div>
                 <Label htmlFor="name" className="flex items-center gap-2 mb-2 text-foreground">
-                  <User size={14} /> Full Name
+                  <User size={14} /> Teljes Név
                 </Label>
-                <Input id="name" placeholder="John Doe" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="h-12 bg-muted/30" />
+                <Input id="name" placeholder="Kovács János" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} className="h-12 bg-muted/30" />
               </div>
               <div>
                 <Label htmlFor="email" className="flex items-center gap-2 mb-2 text-foreground">
                   <Mail size={14} /> Email
                 </Label>
-                <Input id="email" type="email" placeholder="john@example.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} className="h-12 bg-muted/30" />
+                <Input id="email" type="email" placeholder="janos@pelda.hu" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} className="h-12 bg-muted/30" />
               </div>
               <div>
                 <Label htmlFor="phone" className="flex items-center gap-2 mb-2 text-foreground">
-                  <Phone size={14} /> Phone
+                  <Phone size={14} /> Telefonszám
                 </Label>
-                <Input id="phone" type="tel" placeholder="+1 234 567 890" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className="h-12 bg-muted/30" />
+                <Input id="phone" type="tel" placeholder="+36 30 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className="h-12 bg-muted/30" />
               </div>
 
-              {/* Summary */}
               {selectedTable && date && startHour !== null && (
                 <div className="p-4 rounded-lg bg-muted/30 border border-border text-sm space-y-1">
-                  <p className="text-muted-foreground">Booking summary:</p>
+                  <p className="text-muted-foreground">Foglalás összegzése:</p>
                   <p className="text-foreground font-medium">
-                    Table #{selectedTable} · {format(date, "MMM d, yyyy")} · {formatHour(startHour)}–{formatHour(startHour + duration)} ({duration}h)
+                    #{selectedTable} asztal · {format(date, "yyyy. MMM d.", { locale: hu })} · {formatHour(startHour)}–{formatHour(startHour + duration)} ({duration} óra)
                   </p>
                 </div>
               )}
@@ -273,14 +273,13 @@ const BookingSection = () => {
                 disabled={!canBook}
                 onClick={handleBook}
               >
-                Confirm Booking
+                Foglalás Megerősítése
               </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Confirmation Dialog */}
       <Dialog open={showConfirm} onOpenChange={(open) => { if (!open) resetForm(); }}>
         <DialogContent className="bg-card border-border">
           <DialogHeader>
@@ -288,21 +287,21 @@ const BookingSection = () => {
               <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
                 <Check size={20} className="text-felt-foreground" />
               </div>
-              Booking Confirmed!
+              Foglalás Visszaigazolva!
             </DialogTitle>
             <DialogDescription className="text-muted-foreground pt-2">
-              Your table has been reserved. We'll see you at the club!
+              Az asztalod le van foglalva. Várunk a klubban!
             </DialogDescription>
           </DialogHeader>
           {date && startHour !== null && selectedTable && (
             <div className="p-4 rounded-lg bg-muted/30 border border-border space-y-2 text-sm">
-              <p><span className="text-muted-foreground">Table:</span> <span className="text-foreground font-medium">#{selectedTable}</span></p>
-              <p><span className="text-muted-foreground">Date:</span> <span className="text-foreground font-medium">{format(date, "EEEE, MMMM d, yyyy")}</span></p>
-              <p><span className="text-muted-foreground">Time:</span> <span className="text-foreground font-medium">{formatHour(startHour)} – {formatHour(startHour + duration)}</span></p>
-              <p><span className="text-muted-foreground">Name:</span> <span className="text-foreground font-medium">{name}</span></p>
+              <p><span className="text-muted-foreground">Asztal:</span> <span className="text-foreground font-medium">#{selectedTable}</span></p>
+              <p><span className="text-muted-foreground">Dátum:</span> <span className="text-foreground font-medium">{format(date, "yyyy. MMMM d., EEEE", { locale: hu })}</span></p>
+              <p><span className="text-muted-foreground">Időpont:</span> <span className="text-foreground font-medium">{formatHour(startHour)} – {formatHour(startHour + duration)}</span></p>
+              <p><span className="text-muted-foreground">Név:</span> <span className="text-foreground font-medium">{name}</span></p>
             </div>
           )}
-          <Button onClick={resetForm} className="neon-glow-gold font-semibold">Done</Button>
+          <Button onClick={resetForm} className="neon-glow-gold font-semibold">Rendben</Button>
         </DialogContent>
       </Dialog>
     </section>

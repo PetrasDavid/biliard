@@ -4,14 +4,13 @@ import { Button } from "@/components/ui/button";
 import ClockWidget from "./ClockWidget";
 
 const navLinks = [
-  { label: "About", href: "#about" },
-  { label: "Gallery", href: "#gallery" },
-  { label: "Services", href: "#services" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Menu", href: "#menu" },
-  { label: "Book", href: "#booking" },
-  { label: "FAQ", href: "#faq" },
-  { label: "Contact", href: "#contact" },
+  { label: "Rólunk", href: "#about" },
+  { label: "Galéria", href: "#gallery" },
+  { label: "Árak", href: "#pricing" },
+  { label: "Italok", href: "#menu" },
+  { label: "Foglalás", href: "#booking" },
+  { label: "GYIK", href: "#faq" },
+  { label: "Kapcsolat", href: "#contact" },
 ];
 
 const Header = () => {
@@ -32,7 +31,7 @@ const Header = () => {
     >
       <div className="container mx-auto flex items-center justify-between py-4 px-4">
         <a href="#" className="font-display text-2xl font-bold text-primary text-glow-gold">
-          🎱 CUE CLUB
+          🎱 Club Biliárd
         </a>
 
         <nav className="hidden lg:flex items-center gap-6">
@@ -50,7 +49,7 @@ const Header = () => {
         <div className="hidden lg:flex items-center gap-4">
           <ClockWidget />
           <a href="#booking">
-            <Button className="neon-glow-gold font-semibold">Book a Table</Button>
+            <Button className="neon-glow-gold font-semibold">Asztal Foglalás</Button>
           </a>
         </div>
 
@@ -77,7 +76,7 @@ const Header = () => {
             ))}
             <ClockWidget />
             <a href="#booking" onClick={() => setMobileOpen(false)}>
-              <Button className="neon-glow-gold font-semibold">Book a Table</Button>
+              <Button className="neon-glow-gold font-semibold">Asztal Foglalás</Button>
             </a>
           </nav>
         </div>

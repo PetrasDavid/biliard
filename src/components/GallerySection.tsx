@@ -1,11 +1,11 @@
 import { motion } from "framer-motion";
 
 const images = [
-  { src: "https://images.unsplash.com/photo-1615117950532-9bcdbae47b50?w=600&h=400&fit=crop", alt: "Pool table in moody lighting", span: "md:col-span-2 md:row-span-2" },
-  { src: "https://images.unsplash.com/photo-1570501384498-055d2753faf2?w=400&h=300&fit=crop", alt: "Bar area", span: "" },
-  { src: "https://images.unsplash.com/photo-1504691342899-4d92b50853e1?w=400&h=300&fit=crop", alt: "Club interior", span: "" },
-  { src: "https://images.unsplash.com/photo-1611068813544-6b0e8e35a3ea?w=400&h=300&fit=crop", alt: "Billiard balls close-up", span: "" },
-  { src: "https://images.unsplash.com/photo-1626775238053-4315516eedc9?w=600&h=400&fit=crop", alt: "Lounge seating", span: "md:col-span-2" },
+  { src: "https://images.unsplash.com/photo-1615117950532-9bcdbae47b50?w=600&h=400&fit=crop", alt: "Biliárdasztal hangulatos megvilágításban", span: "md:col-span-2 md:row-span-2" },
+  { src: "https://images.unsplash.com/photo-1570501384498-055d2753faf2?w=400&h=300&fit=crop", alt: "Bár terület", span: "" },
+  { src: "https://images.unsplash.com/photo-1504691342899-4d92b50853e1?w=400&h=300&fit=crop", alt: "Belső tér", span: "" },
+  { src: "https://images.unsplash.com/photo-1611068813544-6b0e8e35a3ea?w=400&h=300&fit=crop", alt: "Biliárdgolyók közelről", span: "" },
+  { src: "https://images.unsplash.com/photo-1626775238053-4315516eedc9?w=600&h=400&fit=crop", alt: "Pihenő sarok", span: "md:col-span-2" },
 ];
 
 const GallerySection = () => (
@@ -18,9 +18,9 @@ const GallerySection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Gallery</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Galéria</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-          The <span className="text-primary">Atmosphere</span>
+          A <span className="text-primary">Hangulat</span>
         </h2>
       </motion.div>
 

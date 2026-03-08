@@ -4,44 +4,44 @@ import { Beer, Wine, CupSoda, Cookie } from "lucide-react";
 
 const menu = {
   beers: [
-    { name: "House Lager (Draft)", price: "€4.50" },
-    { name: "IPA Craft Selection", price: "€5.50" },
-    { name: "Belgian Wheat", price: "€5.00" },
-    { name: "Stout (Pint)", price: "€5.50" },
-    { name: "Pilsner Premium", price: "€4.00" },
-    { name: "Cider (Apple/Pear)", price: "€5.00" },
+    { name: "Csapolt Korsó", price: "690 Ft" },
+    { name: "Csapolt Pohár", price: "490 Ft" },
+    { name: "Üveges Sör (0,5l)", price: "590 Ft" },
+    { name: "Craft IPA", price: "890 Ft" },
+    { name: "Búza Sör", price: "690 Ft" },
+    { name: "Almás Cider", price: "790 Ft" },
   ],
   spirits: [
-    { name: "Whiskey (Single Malt)", price: "€8.00" },
-    { name: "Bourbon Old Fashioned", price: "€10.00" },
-    { name: "Gin & Tonic Premium", price: "€9.00" },
-    { name: "Vodka Martini", price: "€9.50" },
-    { name: "Rum & Cola", price: "€7.00" },
-    { name: "Tequila Sunrise", price: "€8.50" },
+    { name: "Whiskey", price: "990 Ft" },
+    { name: "Vodka", price: "790 Ft" },
+    { name: "Gin & Tonic", price: "1 290 Ft" },
+    { name: "Rum & Cola", price: "990 Ft" },
+    { name: "Pálinka (5cl)", price: "690 Ft" },
+    { name: "Jägermeister", price: "790 Ft" },
   ],
   soft: [
-    { name: "Sparkling Water", price: "€2.50" },
-    { name: "Fresh Orange Juice", price: "€3.50" },
-    { name: "Cola / Diet Cola", price: "€3.00" },
-    { name: "Espresso", price: "€2.50" },
-    { name: "Cappuccino", price: "€3.50" },
-    { name: "Iced Tea", price: "€3.00" },
+    { name: "Ásványvíz (0,5l)", price: "350 Ft" },
+    { name: "Cola / Cola Zero", price: "450 Ft" },
+    { name: "Fanta / Sprite", price: "450 Ft" },
+    { name: "Limonádé", price: "590 Ft" },
+    { name: "Espresso", price: "390 Ft" },
+    { name: "Cappuccino", price: "590 Ft" },
   ],
   snacks: [
-    { name: "Loaded Nachos", price: "€8.00" },
-    { name: "Chicken Wings (8pc)", price: "€10.00" },
-    { name: "Club Burger & Fries", price: "€12.00" },
-    { name: "Mixed Nuts Bowl", price: "€4.00" },
-    { name: "Cheese Board", price: "€11.00" },
-    { name: "Truffle Fries", price: "€6.50" },
+    { name: "Nachos szósszal", price: "1 290 Ft" },
+    { name: "Mogyoró tálca", price: "590 Ft" },
+    { name: "Chips tálca", price: "490 Ft" },
+    { name: "Sajt tálca", price: "1 490 Ft" },
+    { name: "Szendvics", price: "890 Ft" },
+    { name: "Hot-dog", price: "690 Ft" },
   ],
 };
 
 const categories = [
-  { key: "beers", label: "Beers", icon: Beer },
-  { key: "spirits", label: "Spirits", icon: Wine },
-  { key: "soft", label: "Soft Drinks", icon: CupSoda },
-  { key: "snacks", label: "Snacks", icon: Cookie },
+  { key: "beers", label: "Sörök", icon: Beer },
+  { key: "spirits", label: "Röviditalok", icon: Wine },
+  { key: "soft", label: "Üdítők", icon: CupSoda },
+  { key: "snacks", label: "Nasik", icon: Cookie },
 ];
 
 const MenuSection = () => (
@@ -54,9 +54,9 @@ const MenuSection = () => (
         transition={{ duration: 0.6 }}
         className="text-center mb-16"
       >
-        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Menu</span>
+        <span className="text-neon-blue text-sm font-semibold tracking-[0.2em] uppercase">Étlap</span>
         <h2 className="font-display text-4xl md:text-5xl font-bold text-foreground mt-3">
-          Drinks & <span className="text-primary">Bites</span>
+          Italok & <span className="text-primary">Nasik</span>
         </h2>
       </motion.div>
 
