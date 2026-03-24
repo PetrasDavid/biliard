@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookings: {
+        Row: {
+          created_at: string
+          date: string
+          duration: number
+          email: string
+          id: string
+          name: string
+          phone: string
+          start_hour: number
+          status: string
+          table_id: number
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          duration: number
+          email: string
+          id?: string
+          name: string
+          phone: string
+          start_hour: number
+          status?: string
+          table_id: number
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          duration?: number
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          start_hour?: number
+          status?: string
+          table_id?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
