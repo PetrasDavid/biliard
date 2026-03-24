@@ -1,4 +1,4 @@
-import { useState, useMemo, useSyncExternalStore } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { hu } from "date-fns/locale";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { bookingStore } from "@/lib/bookingStore";
+import { fetchBookings, addBooking, isSlotAvailable, type Booking } from "@/lib/bookingStore";
 
 const DURATIONS = [1, 2, 3, 4, 5];
 
@@ -25,7 +25,7 @@ const formatHour = (h: number) => `${h.toString().padStart(2, "0")}:00`;
 
 const BookingSection = () => {
   const { toast } = useToast();
-  const bookings = useSyncExternalStore(bookingStore.subscribe, bookingStore.getSnapshot);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [date, setDate] = useState<Date>();
   const [startHour, setStartHour] = useState<number | null>(null);
   const [duration, setDuration] = useState(1);
@@ -33,6 +33,20 @@ const BookingSection = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadBookings = useCallback(async () => {
+    try {
+      const data = await fetchBookings();
+      setBookings(data);
+    } catch (e) {
+      console.error("Failed to load bookings", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
 
   const dateStr = date ? format(date, "yyyy-MM-dd") : "";
   const { open: openHour, close: closeHour } = date ? getHoursForDate(date) : { open: 15, close: 22 };
@@ -42,27 +56,26 @@ const BookingSection = () => {
   }, [openHour, closeHour]);
 
   const availableTable = dateStr && startHour !== null
-    ? bookingStore.isSlotAvailable(dateStr, startHour, duration)
+    ? isSlotAvailable(bookings, dateStr, startHour, duration)
     : null;
 
   const hasAvailability = dateStr && startHour !== null ? availableTable !== null : true;
 
-  const canBook = date && startHour !== null && hasAvailability && name.trim() && email.trim() && phone.trim();
+  const canBook = date && startHour !== null && hasAvailability && name.trim() && email.trim() && phone.trim() && !submitting;
 
   const isValidSlot = (h: number) => h + duration <= closeHour;
 
-  // Check availability per slot for visual feedback
   const slotAvailability = useMemo(() => {
     if (!dateStr) return {};
     const result: Record<number, boolean> = {};
     for (const h of timeSlots) {
       if (!isValidSlot(h)) { result[h] = false; continue; }
-      result[h] = bookingStore.isSlotAvailable(dateStr, h, duration) !== null;
+      result[h] = isSlotAvailable(bookings, dateStr, h, duration) !== null;
     }
     return result;
   }, [dateStr, timeSlots, duration, bookings]);
 
-  const handleBook = () => {
+  const handleBook = async () => {
     if (!canBook || !date || startHour === null || !availableTable) return;
 
     const nameVal = name.trim().slice(0, 100);
@@ -75,16 +88,25 @@ const BookingSection = () => {
       return;
     }
 
-    bookingStore.addBooking({
-      tableId: availableTable,
-      date: dateStr,
-      startHour,
-      duration,
-      name: nameVal,
-      email: emailVal,
-      phone: phoneVal,
-    });
-    setShowConfirm(true);
+    setSubmitting(true);
+    try {
+      await addBooking({
+        tableId: availableTable,
+        date: dateStr,
+        startHour,
+        duration,
+        name: nameVal,
+        email: emailVal,
+        phone: phoneVal,
+      });
+      await loadBookings();
+      setShowConfirm(true);
+    } catch (e) {
+      console.error("Booking failed", e);
+      toast({ title: "Hiba történt", description: "A foglalás nem sikerült. Próbáld újra.", variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
@@ -250,7 +272,7 @@ const BookingSection = () => {
                 disabled={!canBook}
                 onClick={handleBook}
               >
-                Foglalás Megerősítése
+                {submitting ? "Feldolgozás..." : "Foglalás Megerősítése"}
               </Button>
             </div>
           </div>
