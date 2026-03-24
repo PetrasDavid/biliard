@@ -1,8 +1,8 @@
-import { useSyncExternalStore, useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import { hu } from "date-fns/locale";
-import { CalendarIcon, Clock, Users, LogOut, Search, X, CheckCircle, Trash2, BarChart3 } from "lucide-react";
-import { bookingStore, type Booking } from "@/lib/bookingStore";
+import { CalendarIcon, Clock, Users, LogOut, Search, CheckCircle, Trash2, BarChart3 } from "lucide-react";
+import { fetchAllBookings, updateBookingStatus, type Booking } from "@/lib/bookingStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AdminTimeline from "./AdminTimeline";
@@ -28,9 +28,31 @@ const statusColors: Record<Booking["status"], string> = {
 };
 
 const AdminDashboard = ({ onLogout }: Props) => {
-  const bookings = useSyncExternalStore(bookingStore.subscribe, bookingStore.getSnapshot);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+
+  const loadBookings = useCallback(async () => {
+    try {
+      const data = await fetchAllBookings();
+      setBookings(data);
+    } catch (e) {
+      console.error("Failed to load bookings", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
+
+  const handleStatusChange = async (id: string, status: Booking["status"]) => {
+    try {
+      await updateBookingStatus(id, status);
+      await loadBookings();
+    } catch (e) {
+      console.error("Failed to update status", e);
+    }
+  };
 
   const todayStr = format(new Date(), "yyyy-MM-dd");
 
@@ -74,7 +96,6 @@ const AdminDashboard = ({ onLogout }: Props) => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-30">
         <div className="container mx-auto flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-3">
@@ -204,7 +225,7 @@ const AdminDashboard = ({ onLogout }: Props) => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => bookingStore.updateStatus(b.id, "completed")}
+                                onClick={() => handleStatusChange(b.id, "completed")}
                                 className="text-felt-foreground hover:text-felt-foreground h-8 px-2"
                                 title="Teljesítve"
                               >
@@ -213,7 +234,7 @@ const AdminDashboard = ({ onLogout }: Props) => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => bookingStore.updateStatus(b.id, "cancelled")}
+                                onClick={() => handleStatusChange(b.id, "cancelled")}
                                 className="text-destructive hover:text-destructive h-8 px-2"
                                 title="Lemondás"
                               >
