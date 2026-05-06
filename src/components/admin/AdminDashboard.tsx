@@ -2,9 +2,28 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { format } from "date-fns";
 import { hu } from "date-fns/locale";
 import { CalendarIcon, Clock, Users, LogOut, Search, CheckCircle, Trash2, BarChart3 } from "lucide-react";
-import { fetchAllBookings, updateBookingStatus, type Booking } from "@/lib/bookingStore";
+import {
+  adminCreateBooking,
+  fetchAdminBookingSuggestions,
+  fetchAllBookings,
+  updateBookingStatus,
+  type Booking,
+  type TableSuggestion,
+} from "@/lib/bookingStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
 import AdminTimeline from "./AdminTimeline";
 
 interface Props {
@@ -28,22 +47,70 @@ const statusColors: Record<Booking["status"], string> = {
 };
 
 const AdminDashboard = ({ onLogout }: Props) => {
+  const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
+  const [activeTab, setActiveTab] = useState<"overview" | "create">("overview");
+
+  const [newDate, setNewDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [newStartHour, setNewStartHour] = useState("18");
+  const [newDuration, setNewDuration] = useState("2");
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [suggestions, setSuggestions] = useState<TableSuggestion[]>([]);
+  const [preferredTableId, setPreferredTableId] = useState<number | null>(null);
 
   const loadBookings = useCallback(async () => {
     try {
-      const data = await fetchAllBookings();
+      const data = await fetchAllBookings(search || undefined);
       setBookings(data);
     } catch (e) {
       console.error("Failed to load bookings", e);
+      if (e instanceof Error && e.message === "unauthorized") {
+        onLogout();
+      }
     }
-  }, []);
+  }, [search, onLogout]);
 
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      void loadBookings();
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [loadBookings]);
+
+  useEffect(() => {
+    if (activeTab !== "create") return;
+    const t = window.setTimeout(() => {
+      const sh = Number(newStartHour);
+      const dur = Number(newDuration);
+      if (!newDate || !Number.isFinite(sh) || !Number.isFinite(dur)) {
+        setSuggestions([]);
+        return;
+      }
+      void (async () => {
+        try {
+          const s = await fetchAdminBookingSuggestions({
+            date: newDate,
+            startHour: Math.trunc(sh),
+            duration: Math.trunc(dur),
+          });
+          setSuggestions(s);
+        } catch {
+          setSuggestions([]);
+        }
+      })();
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [activeTab, newDate, newStartHour, newDuration]);
 
   const handleStatusChange = async (id: string, status: Booking["status"]) => {
     try {
@@ -51,6 +118,11 @@ const AdminDashboard = ({ onLogout }: Props) => {
       await loadBookings();
     } catch (e) {
       console.error("Failed to update status", e);
+      toast({
+        title: "Művelet sikertelen",
+        description: "Nem sikerült frissíteni a foglalást. Ellenőrizd a bejelentkezést és a hálózatot.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -94,6 +166,68 @@ const AdminDashboard = ({ onLogout }: Props) => {
     [bookings, selectedDate]
   );
 
+  const handleCreate = async () => {
+    const startHourNum = Number(newStartHour);
+    const durationNum = Number(newDuration);
+    if (!newDate || !Number.isFinite(startHourNum) || !Number.isFinite(durationNum) || !newName.trim() || !newPhone.trim()) {
+      toast({
+        title: "Hiányzó adatok",
+        description: "Dátum, kezdés, időtartam, név és telefonszám megadása kötelező.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCreating(true);
+    try {
+      await adminCreateBooking({
+        date: newDate,
+        startHour: Math.trunc(startHourNum),
+        duration: Math.trunc(durationNum),
+        name: newName.trim(),
+        phone: newPhone.trim(),
+        email: newEmail.trim() || undefined,
+        preferredTableId: preferredTableId ?? undefined,
+      });
+      toast({ title: "Foglalás hozzáadva", description: "Sikeresen rögzítve." });
+      setSelectedDate(newDate);
+      setActiveTab("overview");
+      setNewName("");
+      setNewPhone("");
+      setNewEmail("");
+      setPreferredTableId(null);
+      await loadBookings();
+    } catch (e) {
+      console.error("Create booking failed", e);
+      if (e instanceof Error && e.message === "invalid_preferred_table") {
+        toast({
+          title: "Az asztal nem választható",
+          description: "A kiválasztott asztal foglalt / játék alatt áll. Válassz másikat vagy „Automatikus” módot.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (e instanceof Error && e.message === "no_table_available") {
+        toast({
+          title: "Nincs szabad asztal",
+          description: "Erre az időpontra minden asztal foglalt. Próbálj másik időt.",
+          variant: "destructive",
+        });
+        return;
+      } else if (e instanceof Error && e.message === "unauthorized") {
+        onLogout();
+      } else {
+        toast({
+          title: "Hiba történt",
+          description: "Nem sikerült létrehozni a foglalást.",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-30">
@@ -109,6 +243,13 @@ const AdminDashboard = ({ onLogout }: Props) => {
       </header>
 
       <div className="container mx-auto px-4 py-6 space-y-8">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "overview" | "create")} className="w-full">
+          <TabsList className="w-full justify-start">
+            <TabsTrigger value="overview">Áttekintés</TabsTrigger>
+            <TabsTrigger value="create">Új foglalás</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-8 mt-6">
         {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-card border border-border rounded-xl p-5">
@@ -234,7 +375,7 @@ const AdminDashboard = ({ onLogout }: Props) => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleStatusChange(b.id, "cancelled")}
+                                onClick={() => setCancelTarget(b)}
                                 className="text-destructive hover:text-destructive h-8 px-2"
                                 title="Lemondás"
                               >
@@ -251,7 +392,130 @@ const AdminDashboard = ({ onLogout }: Props) => {
             </div>
           )}
         </div>
+          </TabsContent>
+
+          <TabsContent value="create" className="mt-6">
+            <div className="bg-card border border-border rounded-xl p-6 max-w-2xl">
+              <h2 className="font-display text-xl font-semibold text-foreground mb-1">Új foglalás felvétele</h2>
+              <p className="text-sm text-muted-foreground mb-6">Telefonos foglalások gyors rögzítéséhez.</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Dátum</label>
+                  <Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} className="h-11 bg-muted/30" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Kezdés (óra)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={23}
+                    value={newStartHour}
+                    onChange={(e) => setNewStartHour(e.target.value)}
+                    className="h-11 bg-muted/30"
+                    placeholder="18"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Időtartam (óra)</label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={newDuration}
+                    onChange={(e) => setNewDuration(e.target.value)}
+                    className="h-11 bg-muted/30"
+                    placeholder="2"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Név</label>
+                  <Input value={newName} onChange={(e) => setNewName(e.target.value)} className="h-11 bg-muted/30" placeholder="Kovács János" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Telefonszám</label>
+                  <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="h-11 bg-muted/30" placeholder="+36 30 123 4567" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground block mb-2">Email (opcionális)</label>
+                  <Input
+                    type="email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    className="h-11 bg-muted/30"
+                    placeholder="(ha van)"
+                  />
+                </div>
+              </div>
+
+              {suggestions.length > 0 && (
+                <div className="mt-6 rounded-lg border border-border bg-muted/20 p-4">
+                  <p className="text-sm font-semibold text-foreground mb-2">Ajánlott asztalok</p>
+                  <p className="text-xs text-muted-foreground mb-3">
+                    A rendszer a legkisebb „üres sávot” hagyó asztalt részesíti előnyben, és előbb a 1–4-es zónát tölti.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {suggestions.map((s) => (
+                      <Button
+                        key={s.tableId}
+                        type="button"
+                        size="sm"
+                        variant={preferredTableId === s.tableId ? "default" : "outline"}
+                        onClick={() => setPreferredTableId(s.tableId)}
+                        className={preferredTableId === s.tableId ? "neon-glow-gold" : ""}
+                      >
+                        #{s.tableId} · üres: {s.gapBefore}+{s.gapAfter}h · zóna {s.tier + 1}
+                      </Button>
+                    ))}
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setPreferredTableId(null)}>
+                      Automatikus (legjobb)
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3 mt-6">
+                <Button className="neon-glow-gold font-semibold" onClick={handleCreate} disabled={creating}>
+                  {creating ? "Mentés…" : "Foglalás hozzáadása"}
+                </Button>
+                <Button variant="outline" onClick={() => setActiveTab("overview")} disabled={creating}>
+                  Mégse
+                </Button>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
+
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => !open && setCancelTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Lemondod ezt a foglalást?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {cancelTarget && (
+                <>
+                  <span className="text-foreground font-medium">{cancelTarget.name}</span> ·{" "}
+                  {format(new Date(cancelTarget.date + "T12:00:00"), "yyyy. MMM d.", { locale: hu })} ·{" "}
+                  {formatHour(cancelTarget.startHour)}–{formatHour(cancelTarget.startHour + cancelTarget.duration)}
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Mégse</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const t = cancelTarget;
+                setCancelTarget(null);
+                if (t) void handleStatusChange(t.id, "cancelled");
+              }}
+            >
+              Lemondás
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

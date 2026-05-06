@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { hu } from "date-fns/locale";
 import { CalendarIcon, Clock, User, Mail, Phone, AlertTriangle, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { fetchBookings, addBooking, isSlotAvailable, type Booking } from "@/lib/bookingStore";
+import {
+  fetchAvailability,
+  addBooking,
+  isSlotAvailable,
+  type BookingSlot,
+} from "@/lib/bookingStore";
 
 const DURATIONS = [1, 2, 3, 4, 5];
 
@@ -25,7 +30,7 @@ const formatHour = (h: number) => `${h.toString().padStart(2, "0")}:00`;
 
 const BookingSection = () => {
   const { toast } = useToast();
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [slots, setSlots] = useState<BookingSlot[]>([]);
   const [date, setDate] = useState<Date>();
   const [startHour, setStartHour] = useState<number | null>(null);
   const [duration, setDuration] = useState(1);
@@ -35,28 +40,40 @@ const BookingSection = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadBookings = useCallback(async () => {
-    try {
-      const data = await fetchBookings();
-      setBookings(data);
-    } catch (e) {
-      console.error("Failed to load bookings", e);
-    }
-  }, []);
+  const dateStr = date ? format(date, "yyyy-MM-dd") : "";
+
+  const loadSlots = useCallback(
+    async (d: string) => {
+      if (!d) return;
+      try {
+        const a = await fetchAvailability(d);
+        setSlots(a.bookings);
+      } catch (e) {
+        console.error("Failed to load booking slots", e);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    loadBookings();
-  }, [loadBookings]);
+    void loadSlots(dateStr);
+  }, [loadSlots, dateStr]);
 
-  const dateStr = date ? format(date, "yyyy-MM-dd") : "";
   const { open: openHour, close: closeHour } = date ? getHoursForDate(date) : { open: 15, close: 22 };
 
+  const earliestOpenHour = useMemo(() => {
+    if (!date) return openHour;
+    const today = isSameDay(date, new Date());
+    return today ? Math.max(openHour, new Date().getHours()) : openHour;
+  }, [date, openHour]);
+
   const timeSlots = useMemo(() => {
-    return Array.from({ length: closeHour - openHour }, (_, i) => openHour + i);
-  }, [openHour, closeHour]);
+    if (closeHour <= earliestOpenHour) return [];
+    return Array.from({ length: closeHour - earliestOpenHour }, (_, i) => earliestOpenHour + i);
+  }, [earliestOpenHour, closeHour]);
 
   const availableTable = dateStr && startHour !== null
-    ? isSlotAvailable(bookings, dateStr, startHour, duration)
+    ? isSlotAvailable(slots, dateStr, startHour, duration)
     : null;
 
   const hasAvailability = dateStr && startHour !== null ? availableTable !== null : true;
@@ -70,10 +87,10 @@ const BookingSection = () => {
     const result: Record<number, boolean> = {};
     for (const h of timeSlots) {
       if (!isValidSlot(h)) { result[h] = false; continue; }
-      result[h] = isSlotAvailable(bookings, dateStr, h, duration) !== null;
+      result[h] = isSlotAvailable(slots, dateStr, h, duration) !== null;
     }
     return result;
-  }, [dateStr, timeSlots, duration, bookings]);
+  }, [dateStr, timeSlots, duration, slots]);
 
   const handleBook = async () => {
     if (!canBook || !date || startHour === null || !availableTable) return;
@@ -90,8 +107,7 @@ const BookingSection = () => {
 
     setSubmitting(true);
     try {
-      await addBooking({
-        tableId: availableTable,
+      const created = await addBooking({
         date: dateStr,
         startHour,
         duration,
@@ -99,10 +115,19 @@ const BookingSection = () => {
         email: emailVal,
         phone: phoneVal,
       });
-      await loadBookings();
+      await loadSlots(dateStr);
       setShowConfirm(true);
     } catch (e) {
       console.error("Booking failed", e);
+      if (e instanceof Error && e.message === "no_table_available") {
+        toast({
+          title: "Ez az időpont már foglalt",
+          description: "Valaki közben lefoglalta. Válassz másik kezdési időt.",
+          variant: "destructive",
+        });
+        await loadSlots(dateStr);
+        return;
+      }
       toast({ title: "Hiba történt", description: "A foglalás nem sikerült. Próbáld újra.", variant: "destructive" });
     } finally {
       setSubmitting(false);
@@ -180,7 +205,13 @@ const BookingSection = () => {
               </div>
             </div>
 
-            {date && (
+            {date && timeSlots.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Erre a napra már nincs foglalható idősáv (a nyitvatartás vége vagy a mai nap már elmúlt órái).
+              </p>
+            )}
+
+            {date && timeSlots.length > 0 && (
               <div>
                 <Label className="text-foreground font-semibold mb-3 flex items-center gap-2">
                   <Clock size={16} /> Kezdés Időpontja

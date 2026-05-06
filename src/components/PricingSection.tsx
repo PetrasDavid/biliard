@@ -47,6 +47,7 @@ const PricingSection = () => (
               { label: "1 óra", day: "2 000 Ft", eve: "2 500 Ft" },
               { label: "2 óra", day: "3 500 Ft", eve: "4 500 Ft" },
               { label: "3 óra", day: "5 000 Ft", eve: "6 000 Ft" },
+              { label: "4 óra", day: "6 250 Ft", eve: "7 500 Ft" },
               { label: "Egész este (5 óra)", day: "7 500 Ft", eve: "9 000 Ft" },
             ].map((r, i) => (
               <tr key={r.label} className={`border-t border-border ${i % 2 === 0 ? "bg-card/50" : ""}`}>
